@@ -28,6 +28,10 @@ final class PanelController {
 
         content.onClick = { [weak self] in self?.onOpenSettings() }
         content.onDragEnded = { [weak self] origin in self?.storeOffsets(forOrigin: origin) }
+        content.onLockedDrag = { [weak self] event in
+            guard let self else { return }
+            NSMenu.popUpContextMenu(self.buildLockedMenu(), with: event, for: self.content)
+        }
         content.contextMenuProvider = { [weak self] in self?.buildMenu() ?? NSMenu() }
 
         // @Published emits *before* the property is assigned, so hop to the next runloop turn
@@ -139,21 +143,76 @@ final class PanelController {
 
     private func buildMenu() -> NSMenu {
         let menu = NSMenu()
-        menu.addItem(withTitle: "Open Settings…", action: #selector(menuSettings), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Refresh Now", action: #selector(menuRefresh), keyEquivalent: "").target = self
+        menu.autoenablesItems = false
+        addLabel(summary, to: menu)
+        let ankiOpen = state.snapshot.ankiRunning
+        if AnkiReader.applicationURL != nil {
+            add(ankiOpen ? "Go to Anki" : "Open Anki", #selector(menuOpenAnki), to: menu)
+        }
+        add(ankiOpen ? "Refresh (quit Anki first)" : "Refresh Now", #selector(menuRefresh), to: menu).isEnabled = !ankiOpen
         menu.addItem(.separator())
-        let lock = menu.addItem(withTitle: state.settings.panel.locked ? "Unlock Position" : "Lock Position",
-                                action: #selector(menuToggleLock), keyEquivalent: "")
-        lock.target = self
+        let themes = NSMenu()
+        for theme in state.themes.themes {
+            let item = add(theme.manifest.name, #selector(menuTheme), to: themes)
+            item.representedObject = theme.id
+            item.state = theme.id == state.activeTheme?.id ? .on : .off
+        }
+        menu.addItem(withTitle: "Theme", action: nil, keyEquivalent: "").submenu = themes
+        add(state.settings.panel.locked ? "Unlock Position" : "Lock Position", #selector(menuToggleLock), to: menu)
+        add("Settings…", #selector(menuSettings), to: menu)
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit AnkiStreak", action: #selector(menuQuit), keyEquivalent: "").target = self
+        add("Quit AnkiStreak", #selector(menuQuit), to: menu)
         return menu
     }
 
+    /// Shown when someone tries to drag a locked panel.
+    private func buildLockedMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        addLabel("Position is locked", to: menu)
+        add("Unlock Position", #selector(menuToggleLock), to: menu)
+        return menu
+    }
+
+    private var summary: String {
+        let s = state.snapshot
+        if s.error != nil { return "Can't read your Anki collection" }
+        guard s.dbReadable else { return "No streak data yet" }
+        let time = Calendar.current.isDateInToday(s.computedAt)
+            ? s.computedAt.formatted(date: .omitted, time: .shortened)
+            : s.computedAt.formatted(date: .abbreviated, time: .shortened)
+        return "\(s.streak)-day streak, updated \(time)"
+    }
+
+    @discardableResult
+    private func add(_ title: String, _ action: Selector, to menu: NSMenu) -> NSMenuItem {
+        let item = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
+        item.target = self
+        return item
+    }
+
+    private func addLabel(_ title: String, to menu: NSMenu) {
+        menu.addItem(withTitle: title, action: nil, keyEquivalent: "").isEnabled = false
+        menu.addItem(.separator())
+    }
+
+    @objc private func menuOpenAnki() {
+        guard let url = AnkiReader.applicationURL else { return }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+    }
+    @objc private func menuTheme(_ sender: NSMenuItem) {
+        if let id = sender.representedObject as? String { state.settings.themeID = id }
+    }
     @objc private func menuSettings() { onOpenSettings() }
     @objc private func menuRefresh() { onRefresh() }
     @objc private func menuToggleLock() { state.settings.panel.locked.toggle() }
     @objc private func menuQuit() { state.saveNow(); NSApp.terminate(nil) }
+}
+
+extension AnkiReader {
+    static var applicationURL: URL? {
+        ankiBundleIDs.lazy.compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }.first
+    }
 }
 
 extension NSScreen {

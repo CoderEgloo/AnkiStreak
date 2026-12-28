@@ -37,11 +37,12 @@ final class StreakPanel: NSPanel {
     }
 }
 
-/// Content view that owns mouse handling: click → settings, drag (when unlocked) → move, right-click → menu.
+/// Content view that owns mouse handling: click → settings, drag → move (or offer to unlock), right-click → menu.
 final class PanelContentView: NSView {
     var isLocked = true
     var onClick: () -> Void = {}
     var onDragEnded: (NSPoint) -> Void = { _ in }
+    var onLockedDrag: (NSEvent) -> Void = { _ in }
     var contextMenuProvider: () -> NSMenu = { NSMenu() }
 
     private var dragStartMouse: NSPoint = .zero
@@ -58,16 +59,17 @@ final class PanelContentView: NSView {
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard !isLocked, let window else { return }
         let now = NSEvent.mouseLocation
         let dx = now.x - dragStartMouse.x, dy = now.y - dragStartMouse.y
         if !dragged, abs(dx) < 3, abs(dy) < 3 { return }
         dragged = true
+        guard !isLocked, let window else { return }
         window.setFrameOrigin(NSPoint(x: dragStartOrigin.x + dx, y: dragStartOrigin.y + dy))
     }
 
     override func mouseUp(with event: NSEvent) {
-        if dragged, let window { onDragEnded(window.frame.origin) }
+        if dragged, isLocked { onLockedDrag(event) }
+        else if dragged, let window { onDragEnded(window.frame.origin) }
         else if event.clickCount >= 1 { onClick() }
         dragged = false
     }

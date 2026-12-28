@@ -2,6 +2,8 @@ import Foundation
 import Combine
 import AnkiStreakCore
 
+enum SettingsTab: Hashable { case themes, streak, panel }
+
 /// Single source of truth shared by the agent, the panel and the settings UI.
 @MainActor
 final class AppState: ObservableObject {
@@ -15,6 +17,12 @@ final class AppState: ObservableObject {
         didSet { if launchAtLogin != oldValue { LoginItem.set(enabled: launchAtLogin); launchAtLogin = LoginItem.isEnabled } }
     }
 
+    @Published var settingsTab: SettingsTab = .themes
+    /// Theme open in the code editor.
+    @Published var codeThemeID = ""
+    let drafts = CodeDrafts()
+
+    private var themesObserver: AnyCancellable?
     private var saveWork: DispatchWorkItem?
 
     init() {
@@ -24,6 +32,8 @@ final class AppState: ObservableObject {
         themes = ThemeStore()
         themes.installBuiltInsIfNeeded()
         themes.reload()
+        // ThemeStore is a nested ObservableObject, so pass its changes on to views watching AppState.
+        themesObserver = themes.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         if themes.theme(id: s.themeID) == nil, let first = themes.themes.first {
             settings.themeID = first.manifest.id
         }
@@ -42,6 +52,14 @@ final class AppState: ObservableObject {
         var perTheme = settings.knobs[themeID] ?? [:]
         perTheme[key] = value
         settings.knobs[themeID] = perTheme
+    }
+
+    /// Moves an uploaded image to the Trash and clears it from every theme that used it.
+    func deleteUpload(_ name: String) throws {
+        try themes.trashUpload(name)
+        for (themeID, values) in settings.knobs {
+            for (key, value) in values where value == .string(name) { settings.knobs[themeID]?[key] = .null }
+        }
     }
 
     private func scheduleSave() {

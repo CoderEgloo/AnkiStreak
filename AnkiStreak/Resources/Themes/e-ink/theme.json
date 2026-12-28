@@ -3,7 +3,7 @@
   "name": "E-Ink",
   "author": "AnkiStreak",
   "version": 1,
-  "size": { "width": 250, "height": 130 },
+  "size": { "width": 270, "height": 140 },
   "shadow": true,
   "knobs": [
     { "key": "mode", "type": "select", "label": "Mode", "default": "light", "options": ["light", "dark"] },

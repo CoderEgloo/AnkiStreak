@@ -12,8 +12,8 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 
 .num { font-size: 52px; font-weight: 700; line-height: 1; color: var(--accent, #ff9f0a); }
 .cap { font-size: 14px; font-weight: 600; margin-top: 4px; }
-.detail { font-size: 11px; opacity: .7; margin-top: 2px; }
+.detail { font-size: 11px; opacity: .85; margin-top: 2px; text-align: center; }
 
-/* status is one of: safe | atRisk | broken */
+/* status is one of: safe | atRisk | broken | unavailable (the collection can't be read) */
 .root.atRisk .num { color: #ff453a; }
-.root.broken .num { opacity: .5; }
+.root.broken .num, .root.unavailable .num { opacity: .5; }

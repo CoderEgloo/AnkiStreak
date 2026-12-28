@@ -3,6 +3,7 @@
 //  theme-shots.swift — render every theme to a PNG.
 //
 //  Usage:  swift Tools/theme-shots.swift [output-dir] [--theme <id>] [--scale 1]
+//                                              [--state safe|atRisk|broken|open|error] [--streak 12]
 //
 //  snapshotWidth is in points, so on a Retina display --scale 1 already yields a 2x PNG.
 //
@@ -33,6 +34,9 @@ func option(_ name: String) -> String? {
 }
 let only = option("--theme")
 let scale = Double(option("--scale") ?? "1") ?? 1
+let state = option("--state") ?? "safe"
+let streakDays = Int(option("--streak") ?? "12") ?? 12
+let studiedToday = state == "safe" || state == "open"
 let outDir = URL(fileURLWithPath: args.first ?? "docs/images", relativeTo: repo)
 try? fm.createDirectory(at: outDir, withIntermediateDirectories: true)
 
@@ -45,7 +49,7 @@ for entry in try fm.contentsOfDirectory(atPath: themesSrc.path) where !entry.has
 try fm.copyItem(at: sdkSrc, to: stage.appendingPathComponent("_sdk"))
 defer { try? fm.removeItem(at: stage) }
 
-// A fixed snapshot so screenshots are reproducible: a healthy 12-day streak.
+// A fixed snapshot so screenshots are reproducible: a healthy 12-day streak unless --state/--streak say otherwise.
 func samplePayload(for manifest: [String: Any]) -> String {
     let cal = Calendar.current
     let today = Date()
@@ -54,7 +58,8 @@ func samplePayload(for manifest: [String: Any]) -> String {
         let day = cal.date(byAdding: .day, value: -i, to: today)!
         let iso = ISO8601DateFormatter.dateOnly.string(from: day)
         // Dense recent activity, a few gaps further back, so heatmaps/charts look real.
-        let count = i < 12 ? 20 + (i * 7) % 60 : (i % 5 == 0 ? 0 : (i * 13) % 90)
+        let missed = (i == 0 && !studiedToday) || (i == 1 && state == "broken")
+        let count = missed ? 0 : i < 12 ? 20 + (i * 7) % 60 : (i % 5 == 0 ? 0 : (i * 13) % 90)
         history.append(["date": iso, "count": count])
     }
     var config: [String: Any] = [:]
@@ -62,9 +67,9 @@ func samplePayload(for manifest: [String: Any]) -> String {
         if let key = knob["key"] as? String, let def = knob["default"] { config[key] = def }
     }
     let obj: [String: Any] = [
-        "streak": 12, "longestStreak": 31, "todayReviews": 42, "totalReviews": 4821,
-        "lastStudied": ISO8601DateFormatter.dateOnly.string(from: today), "status": "safe",
-        "ankiRunning": false, "computedAt": ISO8601DateFormatter().string(from: today),
+        "streak": state == "broken" ? 0 : streakDays, "longestStreak": max(31, streakDays), "todayReviews": studiedToday ? 42 : 0, "totalReviews": 4821,
+        "lastStudied": ISO8601DateFormatter.dateOnly.string(from: today), "status": ["atRisk", "broken"].contains(state) ? state : "safe",
+        "ankiRunning": state == "open", "dbReadable": state != "error", "error": state == "error" ? "Collection not found" : NSNull(), "computedAt": ISO8601DateFormatter().string(from: today),
         "rollover": 4, "minReviews": 1, "history": history,
         "todayDate": ISO8601DateFormatter.dateOnly.string(from: today), "config": config,
         "theme": ["id": manifest["id"] ?? "", "name": manifest["name"] ?? ""],
@@ -76,7 +81,7 @@ func samplePayload(for manifest: [String: Any]) -> String {
 
 extension ISO8601DateFormatter {
     static let dateOnly: ISO8601DateFormatter = {
-        let f = ISO8601DateFormatter(); f.formatOptions = [.withFullDate]; return f
+        let f = ISO8601DateFormatter(); f.formatOptions = [.withFullDate]; f.timeZone = .current; return f
     }()
 }
 

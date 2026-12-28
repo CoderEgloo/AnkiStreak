@@ -1,9 +1,9 @@
 StreakUtil.on(function (s) {
   var c = s.config || {};
   var root = document.getElementById('root');
-  root.className = 'root ' + s.status + ' ' + (c.mode === 'dark' ? 'dark' : 'light') + (c.showBezel === false ? '' : ' bezel');
+  root.className = 'root ' + StreakUtil.statusClass(s) + ' ' + (c.mode === 'dark' ? 'dark' : 'light') + (c.showBezel === false ? '' : ' bezel');
   StreakUtil.applyBackground(root, c);
-  document.getElementById('num').textContent = s.streak;
+  document.getElementById('num').textContent = StreakUtil.number(s);
   document.getElementById('cap').textContent = c.caption || 'DAY STREAK';
   document.getElementById('detail').textContent = StreakUtil.statusLine(s);
   var bars = document.getElementById('bars');
@@ -19,4 +19,5 @@ StreakUtil.on(function (s) {
   var d = s.todayDate ? new Date(s.todayDate + 'T12:00:00') : new Date();
   document.getElementById('date').textContent = d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase();
   document.getElementById('best').textContent = 'BEST ' + s.longestStreak;
+  StreakUtil.fit(document.getElementById('num'), [root.querySelector('.screen'), root.querySelector('.row')]);
 });

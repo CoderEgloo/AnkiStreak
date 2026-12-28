@@ -26,8 +26,8 @@ public struct AnkiReader {
         public var rollover: Int
     }
 
-    /// Anki desktop bundle identifier, used by callers to detect a running instance.
-    public static let ankiBundleID = "net.ankiweb.dtop"
+    /// Anki desktop bundle identifiers (current, then older releases), used by callers to detect a running instance.
+    public static let ankiBundleIDs = ["net.ankiweb.anki", "net.ankiweb.dtop"]
 
     /// revlog.type values that are not real study events (4 = manual reschedule, 5 = reset).
     static let excludedTypes = "(4, 5)"

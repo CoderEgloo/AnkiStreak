@@ -5,11 +5,12 @@ StreakUtil.on(function (s) {
   root.style.setProperty('--bg', c.bgColor || '#0d1117');
   root.style.setProperty('--text', c.textColor || '#e6edf3');
   root.style.setProperty('--r', (c.cellRadius == null ? 2 : c.cellRadius) + 'px');
-  root.className = 'root ' + s.status;
+  root.className = 'root ' + StreakUtil.statusClass(s);
   StreakUtil.applyBackground(root, c);
-  document.getElementById('num').textContent = s.streak;
+  document.getElementById('num').textContent = StreakUtil.number(s);
   document.getElementById('cap').textContent = c.caption || 'day streak';
   document.getElementById('detail').textContent = StreakUtil.statusLine(s);
+  StreakUtil.fit(document.getElementById('num'), root.querySelector('.left'));
 
   var weeks = Math.max(4, Math.min(13, c.weeks || 13));
   var hist = s.history || [];
@@ -40,7 +41,7 @@ StreakUtil.on(function (s) {
     // One label per month, and only when there's room since the last one.
     if (m !== seenMonth && i % 7 === 0) {
       seenMonth = m;
-      if (left - lastLabel >= 14) {
+      if (left - lastLabel >= 17) {
         lastLabel = left;
         months += '<span style="left:' + left + '%">' + new Date(d.date + 'T12:00:00').toLocaleDateString(undefined, { month: 'short' }) + '</span>';
       }

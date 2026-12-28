@@ -26,10 +26,10 @@
     root.style.setProperty('--pat-opacity', c.patternOpacity == null ? 0.35 : c.patternOpacity);
     root.style.setProperty('--bg', c.bgColor || '#1c1c1e');
     root.style.setProperty('--text', c.textColor || '#fff');
-    root.className = 'root ' + s.status + (c.drift === false ? '' : ' drift');
+    root.className = 'root ' + StreakUtil.statusClass(s) + (c.drift === false ? '' : ' drift');
     StreakUtil.applyBackground(root, c);
     buildPattern(emojis, size, root.clientWidth, root.clientHeight);
-    document.getElementById('num').textContent = s.streak;
+    document.getElementById('num').textContent = StreakUtil.number(s);
     document.getElementById('cap').textContent = c.caption || 'day streak';
     document.getElementById('detail').textContent = StreakUtil.statusLine(s);
   });

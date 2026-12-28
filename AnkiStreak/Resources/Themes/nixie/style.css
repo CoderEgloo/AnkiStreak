@@ -25,6 +25,11 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 .root.flicker .tube:nth-child(4) .d { animation: flick 8s infinite 0.7s; }
 @keyframes flick { 0%, 96%, 100% { opacity: 1; } 97% { opacity: .75; } 98% { opacity: .95; } 99% { opacity: .7; } }
 .cap { font-size: 11px; letter-spacing: 5px; margin-top: 4px; color: #b39a80; }
-.detail { font-size: 9px; letter-spacing: 1px; opacity: .55; }
-.root.atRisk .cap { color: #ffb84d; }
-.root.broken .tube .d { opacity: .35; text-shadow: 0 0 4px var(--glow, #ff7a1a); }
+.detail { font-size: 11px; letter-spacing: .5px; opacity: .85; text-align: center; }
+/* A failing tube: dim, unsteady current until you study. */
+.root.atRisk .cap, .root.atRisk .detail { color: #ffb84d; opacity: 1; }
+.root.atRisk .tube .d { opacity: .7; }
+.root.atRisk.flicker .tube .d { animation: failing 2.6s infinite; }
+.root.atRisk.flicker .tube:nth-child(even) .d { animation-delay: .4s; }
+@keyframes failing { 0%, 38%, 46%, 100% { opacity: .85; } 40% { opacity: .25; } 42% { opacity: .7; } 44% { opacity: .2; } 72% { opacity: .55; } }
+.root.broken .tube .d, .root.unavailable .tube .d { opacity: .35; text-shadow: 0 0 4px var(--glow, #ff7a1a); }
