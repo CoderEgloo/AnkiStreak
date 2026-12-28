@@ -18,8 +18,12 @@ from a minimal number to animated Matrix rain — and you can write your own.
 
 ## Install
 
-No notarized release yet — build it yourself. Requirements: macOS 14+, Xcode 15+, and
-[XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
+No notarized release yet — build it yourself. Requirements:
+
+- macOS 14+ and Xcode 15+
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
+- [Anki](https://apps.ankiweb.net) with the
+  [Review Heatmap](https://ankiweb.net/shared/info/1771074083) add-on installed (code `1771074083`)
 
 ```bash
 git clone https://github.com/CoderEgloo/AnkiStreak.git
