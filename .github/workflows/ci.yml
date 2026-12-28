@@ -15,10 +15,7 @@ jobs:
     name: Build & test
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.app
+      - uses: actions/checkout@v5
 
       - name: Test AnkiStreakCore
         working-directory: Packages/AnkiStreakCore
@@ -44,6 +41,6 @@ jobs:
     name: Validate themes
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Check every theme folder
         run: python3 Tools/validate-themes.py
