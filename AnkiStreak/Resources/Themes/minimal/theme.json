@@ -3,7 +3,7 @@
   "name": "Minimal",
   "author": "AnkiStreak",
   "version": 1,
-  "size": { "width": 220, "height": 100 },
+  "size": { "width": 250, "height": 100 },
   "shadow": false,
   "knobs": [
     { "key": "textColor", "type": "color", "label": "Text color", "default": "#ffffff" },

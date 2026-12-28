@@ -12,11 +12,12 @@ my-theme/
 ```
 
 Themes live in `~/Library/Application Support/AnkiStreak/Themes/`. The built-in ones are copied
-there on first launch and are yours to edit.
+there and are yours to edit. App updates replace a built-in theme only if you haven't changed it;
+*Restore Original…* in Settings brings an edited one back and puts your version in the Trash.
 
 **Quickest start:** Settings → Themes → **New Theme…** creates a commented starter you can edit in
-the **Code** tab or in your own editor — the panel reloads automatically when a file changes.
-Right-click the preview in the Code tab → *Inspect Element* opens Web Inspector.
+the **Theme Code** window or in your own editor — the panel reloads automatically when a file changes.
+Right-click the preview in that window → *Inspect Element* opens Web Inspector.
 
 To iterate in a browser instead, open `index.html` directly: `streak-mock.js` fills in sample data
 and cycles through the three statuses.
@@ -48,7 +49,8 @@ and cycles through the three statuses.
 Knob types: `color`, `number` (min/max/step), `text`, `multiline`, `select` (options), `bool`,
 `emojiList`, `image`.
 
-Knobs render automatically in Settings → Themes and arrive in your page as `window.streak.config`.
+Knobs render automatically in Settings → Themes, grouped into text, colors, layout and background,
+and arrive in your page as `window.streak.config`.
 An `image` knob arrives as a `file://` URL — the app copies the picture the user chooses into
 `Themes/_uploads/` and downsizes it.
 
@@ -62,6 +64,8 @@ window.streak = {
   totalReviews: 4821,
   lastStudied: "2026-12-27",
   status: "safe",         // "safe" | "atRisk" | "broken"
+  dbReadable: true,       // false until a collection has been read, or when the last read failed
+  error: "…",             // only present when the last read failed; the numbers are then the last good ones
   ankiRunning: false,     // true while Anki has the collection locked
   computedAt: "2026-12-27T01:41:08Z",
   rollover: 4,            // Anki day starts at this hour
@@ -91,7 +95,11 @@ window.addEventListener('streak:update', e => render(e.detail));
 |---|---|
 | `StreakUtil.on(render)` | Calls `render(window.streak)` now and on every `streak:update`. |
 | `StreakUtil.applyBackground(el, config)` | Sets `--bg-image` / `--bg-overlay` and a `has-bg-image` class from the standard `bgImage` / `bgOverlay` knobs. |
-| `StreakUtil.statusLine(s)` | A short human sentence for the current status. |
+| `StreakUtil.statusLine(s)` | A short human sentence for the current status, including the time left when at risk. |
+| `StreakUtil.statusClass(s)` | `safe`, `atRisk`, `broken`, or `unavailable` when the collection can't be read. Use it as a class. |
+| `StreakUtil.number(s)` | The streak as text, or `–` if nothing has ever been read. |
+| `StreakUtil.timeLeft(s)` | Time until the Anki day ends (`4h`, `25 min`), or `null`. |
+| `StreakUtil.fit(el, boxes)` | Shrinks the text of `el`, down to half size, until nothing overflows the given boxes. |
 
 `../_sdk/streak-mock.js` defines sample data **only** when `window.streak` is missing, so including
 it lets you open `index.html` in any browser. It reads your `theme.json` defaults so the mock looks
@@ -109,7 +117,10 @@ like the real thing.
 - Pause animation when `document.hidden` is true, to be kind to the battery.
 - No network requests and no bundled dependencies beyond `../_sdk/` — themes must work offline.
 - Fonts: system fonts only, unless you ship a font file in your theme folder and `@font-face` it.
-- Handle all three statuses. `broken` means `streak === 0`; make sure the layout still reads well.
+- Handle every state: `safe`, `atRisk`, `broken` (`streak === 0`), Anki open, and `unavailable`. The
+  buttons under the preview in Settings show each one. `atRisk` should be obvious at a glance.
+- Leave room for long streaks. Try 4 digits, and use `StreakUtil.fit` if the number can overflow.
+- Keep text at 11px or larger, with at least 4.5:1 contrast.
 
 ## Screenshots
 
@@ -119,3 +130,5 @@ swift Tools/theme-shots.swift docs/images --theme my-theme
 
 Renders the theme at its manifest size against a fixed sample snapshot (12-day streak, 42 reviews
 today) and writes `docs/images/my-theme.png`. Drop `--theme` to re-render every theme.
+Add `--state atRisk|broken|open|error` or `--streak 1284` to check the other states (write those to
+another folder).

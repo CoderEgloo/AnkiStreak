@@ -50,6 +50,15 @@ final class ThemeManifestTests: XCTestCase {
         """#))
     }
 
+    func testKnobGroups() {
+        func group(_ key: String, _ type: KnobType) -> KnobGroup { ThemeKnob(key: key, type: type, label: key).group }
+        XCTAssertEqual(group("bgColor", .color), .colors)
+        XCTAssertEqual(group("caption", .text), .text)
+        XCTAssertEqual(group("speed", .number), .layout)
+        XCTAssertEqual(group("bgImage", .image), .background)
+        XCTAssertEqual(group("bgOverlay", .number), .background)
+    }
+
     func testKnobValueRoundTrip() throws {
         let values: [String: KnobValue] = ["s": .string("x"), "n": .number(2), "b": .bool(false), "l": .stringList(["a"]), "z": .null]
         let data = try JSONEncoder().encode(values)

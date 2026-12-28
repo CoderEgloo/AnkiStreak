@@ -21,6 +21,22 @@ public struct ThemeKnob: Codable, Equatable, Sendable {
     }
 }
 
+/// Heading an option is listed under in Settings. Derived from the knob, so themes don't declare it.
+public enum KnobGroup: String, CaseIterable, Sendable {
+    case text = "Text", colors = "Colors", layout = "Layout and effects", background = "Background image"
+}
+
+extension ThemeKnob {
+    public var group: KnobGroup {
+        if type == .image || key == "bgOverlay" { return .background }
+        switch type {
+        case .text, .multiline, .emojiList: return .text
+        case .color: return .colors
+        default: return .layout
+        }
+    }
+}
+
 /// `theme.json` at the root of a theme folder.
 public struct ThemeManifest: Codable, Equatable, Sendable {
     public var id: String
@@ -83,6 +99,7 @@ public enum ThemeManifestError: LocalizedError, Equatable {
     case invalidSize
     case duplicateKnob(String)
     case selectWithoutOptions(String)
+    case changedID(String)
 
     public var errorDescription: String? {
         switch self {
@@ -90,6 +107,7 @@ public enum ThemeManifestError: LocalizedError, Equatable {
         case .invalidSize: return "Theme size must be between 40×20 and 4000×4000."
         case .duplicateKnob(let k): return "Knob \"\(k)\" is defined twice."
         case .selectWithoutOptions(let k): return "Select knob \"\(k)\" needs an options list."
+        case .changedID(let id): return "Keep the id as \"\(id)\". Your settings for this theme are stored under it."
         }
     }
 }

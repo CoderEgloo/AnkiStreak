@@ -6,10 +6,9 @@ StreakUtil.on(function (s) {
   var speed = c.gridSpeed == null ? 1 : c.gridSpeed;
   root.style.setProperty('--speed', speed);
   root.style.setProperty('--play', speed === 0 ? 'paused' : 'running');
-  root.className = 'root ' + s.status + (c.scanlines === false ? '' : ' scanlines');
+  root.className = 'root ' + StreakUtil.statusClass(s) + (c.scanlines === false ? '' : ' scanlines') + (c.showSun === false ? '' : ' sun-on');
   StreakUtil.applyBackground(root, c);
-  document.getElementById('sun').style.display = c.showSun === false ? 'none' : '';
-  document.getElementById('num').textContent = s.streak;
+  document.getElementById('num').textContent = StreakUtil.number(s);
   document.getElementById('cap').textContent = c.caption || 'DAY STREAK';
   document.getElementById('detail').textContent = StreakUtil.statusLine(s).toUpperCase();
 });

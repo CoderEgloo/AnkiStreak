@@ -9,7 +9,7 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 .emoji { font-size: 30px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
 .num { font-size: 58px; font-weight: 800; line-height: 1; text-shadow: 0 2px 12px rgba(0,0,0,.35); }
 .cap { font-size: 14px; font-weight: 600; opacity: .95; text-shadow: 0 1px 4px rgba(0,0,0,.35); }
-.detail { font-size: 11px; opacity: .8; margin-top: 2px; text-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.detail { font-size: 11px; opacity: .95; margin-top: 2px; text-align: center; max-width: 90%; text-shadow: 0 1px 4px rgba(0,0,0,.35); }
 .waves { position: absolute; left: 0; right: 0; bottom: 0; height: calc(60px * var(--wave-h, 1)); z-index: 2; }
 .wave { position: absolute; bottom: 0; left: 0; width: 200%; height: 100%; fill: var(--sea, #1fb6a6);
   animation: slide linear infinite; }
@@ -17,4 +17,9 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 .w2 { opacity: .55; animation-duration: calc(10s / var(--speed, 1)); animation-direction: reverse; }
 .w3 { opacity: .9;  animation-duration: calc(7s / var(--speed, 1)); }
 @keyframes slide { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.root.atRisk .num { color: #ffd60a; } .root.broken .num { opacity: .55; }
+/* The tide goes out at dusk while the streak is waiting on you. */
+.root.atRisk { background: linear-gradient(180deg, var(--sky, #0b2a4a) 0%, color-mix(in srgb, var(--sky, #0b2a4a) 45%, #e0683c) 100%); }
+.root.atRisk .waves, .root.broken .waves { height: calc(60px * var(--wave-h, 1) * .45); }
+.root.atRisk .num { color: #ffd60a; }
+.root.atRisk .detail { opacity: 1; font-weight: 700; }
+.root.broken .num, .root.unavailable .num { opacity: .55; }

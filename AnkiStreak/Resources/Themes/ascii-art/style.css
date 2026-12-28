@@ -2,19 +2,23 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 .root { position: relative; height: 100%; overflow: hidden; border-radius: 12px; background: var(--bg, #161412); color: var(--ink, #d7d2c4); }
 .root.has-bg-image::before { content: ""; position: absolute; inset: 0; background: var(--bg-image) center/cover no-repeat; }
 .root.has-bg-image::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,var(--bg-overlay, .6)); }
-.art-wrap { position: absolute; inset: 10px; display: flex; align-items: center; justify-content: center; z-index: 1; opacity: var(--art-opacity, 1); }
+/* script.js insets this so the art, badge and credit don't overlap */
+.art-wrap { position: absolute; inset: 10px; display: flex; align-items: center; justify-content: center; overflow: hidden; z-index: 1; opacity: var(--art-opacity, 1); }
 /* font-size is set by script.js so the block always fits the panel */
 .art { margin: 0; font-family: "SF Mono", Menlo, "Courier New", monospace; font-size: 10px; line-height: 1.15; white-space: pre;
   color: var(--ink, #d7d2c4); text-shadow: 0 0 1px rgba(0,0,0,.5); }
 .badge { position: absolute; z-index: 2; padding: 6px 10px; border-radius: 10px; background: rgba(0,0,0,.55);
   border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-  font-family: "SF Mono", Menlo, monospace; text-align: center; }
+  font-family: "SF Mono", Menlo, monospace; text-align: center; box-sizing: border-box; max-width: 132px; }
+.badge.center { max-width: 80%; }
 .badge.bottom-right { right: 10px; bottom: 10px; }  .badge.bottom-left { left: 10px; bottom: 10px; }
 .badge.top-right { right: 10px; top: 10px; }        .badge.top-left { left: 10px; top: 10px; }
 .badge.center { left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .num { font-size: var(--num-size, 40px); font-weight: 700; line-height: 1; color: var(--accent, #ffb454); }
 .cap { font-size: 11px; margin-top: 2px; letter-spacing: 1px; }
-.detail { font-size: 9px; opacity: .7; margin-top: 2px; }
-.credit { position: absolute; left: 10px; bottom: 6px; z-index: 2; font: 8px "SF Mono", Menlo, monospace; opacity: .45; letter-spacing: .5px; }
+.detail { text-wrap: balance; font-size: 11px; line-height: 1.25; opacity: .85; margin-top: 2px; }
+.credit { position: absolute; left: 10px; bottom: 6px; z-index: 2; font: 11px "SF Mono", Menlo, monospace; opacity: .6; }
 .badge.bottom-left ~ .credit { left: auto; right: 10px; }
-.root.atRisk .num { color: #ff6b57; } .root.broken .num { opacity: .5; }
+.root.atRisk .num, .root.atRisk .detail { color: #ff6b57; opacity: 1; }
+.root.atRisk .badge { border: 1px dashed #ff6b57; }
+.root.broken .num, .root.unavailable .num { opacity: .5; }

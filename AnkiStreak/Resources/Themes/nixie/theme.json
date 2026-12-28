@@ -3,7 +3,7 @@
   "name": "Nixie Tubes",
   "author": "AnkiStreak",
   "version": 1,
-  "size": { "width": 280, "height": 130 },
+  "size": { "width": 280, "height": 144 },
   "shadow": true,
   "knobs": [
     { "key": "digits", "type": "number", "label": "Tubes", "default": 3, "min": 1, "max": 4, "step": 1 },

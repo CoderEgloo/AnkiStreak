@@ -11,7 +11,8 @@ from a minimal number to animated Matrix rain — and you can write your own.
 
 - No Dock icon, no menu bar item. The panel sits on the desktop — above the wallpaper, below your
   windows — on every Space, and stays put through Mission Control and Show Desktop.
-- **Click the panel** to open Settings. **Right-click** for Refresh / Lock / Quit.
+- **Click the panel** to open Settings. **Right-click** to switch themes, open Anki,
+  refresh, unlock its position or quit.
 - Nothing is ever written to your Anki collection; it is opened read-only.
 - No network access, no telemetry, no account.
 
@@ -48,8 +49,8 @@ Each theme exposes its own options in Settings — colors, captions, emoji, anim
 background image you can upload. Settings → Panel → *Animate themes* renders every theme as a
 still, for a quiet desktop.
 
-**Writing your own:** Settings → Themes → **New Theme…** gives you a commented starter, and the
-built-in **Code** tab edits it live. See **[docs/THEMES.md](docs/THEMES.md)** for the data your
+**Writing your own:** Settings → Themes → **New Theme…** gives you a commented starter and opens it
+in the built-in code editor (**Edit Code** gets you back there). See **[docs/THEMES.md](docs/THEMES.md)** for the data your
 page receives and the rules of the panel.
 
 ## How the streak is computed
@@ -72,7 +73,7 @@ panel shows the last known numbers, and themes can show an "Anki open" hint.
   settings.json     everything you set in Settings
   snapshot.json     last computed numbers
   Themes/
-    <theme>/        built-in themes (copied here on first launch; editable)
+    <theme>/        built-in themes (copied here; editable, and updated with the app until you edit them)
     _uploads/       background images you've chosen
     _sdk/           streak-mock.js + common.js for theme development
     _starter/       the template behind "New Theme…"

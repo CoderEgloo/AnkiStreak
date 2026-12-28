@@ -1,6 +1,6 @@
 (function () {
   var canvas = document.getElementById('rain'), ctx = canvas.getContext('2d');
-  var cfg = {}, cols = [], fontSize = 13, w = 0, h = 0, last = 0, running = true;
+  var cfg = {}, cols = [], fontSize = 13, w = 0, h = 0, last = 0, running = false, animated = true, color = '#00ff41';
   var sets = {
     katakana: 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789',
     binary: '01', hex: '0123456789ABCDEF', latin: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
@@ -19,14 +19,14 @@
     for (var i = 0; i < n; i++) cols.push({ y: Math.random() * -h, v: 0.6 + Math.random() * 0.8 });
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
   }
-  var still = false;
+  var still = false, drawn = false;
   function frame(t) {
     if (!running) return;
     if (!still) requestAnimationFrame(frame);
     var speed = cfg.speed == null ? 1 : cfg.speed;
     var dt = Math.min(50, t - last); last = t;
     if (dt <= 0) return;
-    var rgb = hexToRgb(cfg.rainColor);
+    var rgb = hexToRgb(color);
     var density = cfg.density == null ? 1 : cfg.density;
     ctx.fillStyle = 'rgba(0,0,0,' + (0.06 + 0.06 / density) + ')';
     ctx.fillRect(0, 0, w, h);
@@ -45,28 +45,38 @@
     }
   }
   document.addEventListener('visibilitychange', function () {
-    running = !document.hidden; if (running) { last = performance.now(); requestAnimationFrame(frame); }
+    setRunning(animated && !document.hidden);
   });
-  window.addEventListener('resize', resize);
-  resize(); requestAnimationFrame(frame);
+  window.addEventListener('resize', function () { resize(); drawStill(); });
+  resize();
 
-  function setAnimated(on) {
+  function setRunning(on) {
     if (on === running) return;
     running = on;
     if (on) { last = performance.now(); requestAnimationFrame(frame); }
-    else { // draw a dense still frame
-      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
-      running = true; still = true; for (var i = 0; i < 40; i++) frame(last + i * 33); still = false; running = false;
-    }
+  }
+  // A dense still frame: shown when animation is off, and before the first animated frame arrives.
+  function drawStill() {
+    var was = running;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+    running = true; still = true;
+    for (var i = 0; i < 40; i++) frame(last + 33);
+    still = false; running = was;
   }
   StreakUtil.on(function (s) {
     cfg = s.config || {};
-    setAnimated(!(s.panel && s.panel.animated === false));
+    var state = StreakUtil.statusClass(s);
+    var next = state === 'atRisk' ? '#ffb000' : state === 'broken' ? '#ff5a4d' : (cfg.rainColor || '#00ff41');
+    var restyled = next !== color || !drawn;
+    color = next;
+    animated = !(s.panel && s.panel.animated === false);
+    setRunning(animated && !document.hidden);
+    if (restyled || !running) { drawStill(); drawn = true; }
     var root = document.getElementById('root');
-    root.style.setProperty('--c', cfg.rainColor || '#00ff41');
-    root.className = 'root ' + s.status + (cfg.glow === false ? '' : ' glow');
+    root.style.setProperty('--c', color);
+    root.className = 'root ' + StreakUtil.statusClass(s) + (cfg.glow === false ? '' : ' glow');
     StreakUtil.applyBackground(root, cfg);
-    document.getElementById('num').textContent = String(s.streak).padStart(2, '0');
+    document.getElementById('num').textContent = StreakUtil.number(s).padStart(2, '0');
     document.getElementById('cap').textContent = cfg.caption || 'DAY STREAK';
     document.getElementById('detail').textContent = StreakUtil.statusLine(s).toUpperCase();
   });

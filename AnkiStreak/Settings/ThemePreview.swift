@@ -6,6 +6,9 @@ struct ThemePreview: NSViewRepresentable {
     @EnvironmentObject var state: AppState
     let theme: Theme?
     var interactive = true
+    var previewState: PreviewState = .now
+    /// Render a still frame, for thumbnails.
+    var still = false
 
     func makeNSView(context: Context) -> ThemeWebView {
         let v = ThemeWebView(interactive: interactive)
@@ -15,7 +18,9 @@ struct ThemePreview: NSViewRepresentable {
 
     func updateNSView(_ view: ThemeWebView, context: Context) {
         let knobs = theme.map { state.knobValues(for: $0) } ?? [:]
-        let payload = ThemePayload.json(snapshot: state.snapshot, theme: theme, knobs: knobs, panel: state.settings.panel)
+        var panel = state.settings.panel
+        if still { panel.animations = false }
+        let payload = ThemePayload.json(snapshot: state.snapshot.previewing(previewState), theme: theme, knobs: knobs, panel: panel)
         let counter = state.themes.changeCounter
         if context.coordinator.loadedID != theme?.id || context.coordinator.counter != counter {
             context.coordinator.loadedID = theme?.id
@@ -36,23 +41,48 @@ struct ThemePreview: NSViewRepresentable {
     }
 }
 
-/// Preview framed at the theme's native size on a checkerboard so transparency is visible.
+/// Preview at the size the panel really has, on a checkerboard so transparency is visible.
+/// Panels too big for the space are scaled down.
 struct FramedThemePreview: View {
     @EnvironmentObject var state: AppState
     let theme: Theme?
+    var previewState: PreviewState = .now
+    var maxHeight: CGFloat = 240
 
     var body: some View {
-        let size = theme?.manifest.size ?? PanelSize(width: 240, height: 120)
-        ZStack {
-            Checkerboard().opacity(0.35)
-            ThemePreview(theme: theme)
-                .frame(width: size.width, height: size.height)
-                .shadow(color: .black.opacity((theme?.manifest.shadow ?? true) ? 0.35 : 0), radius: 10, y: 4)
+        let size = state.settings.panel.sizeOverride ?? theme?.manifest.size ?? PanelSize(width: 240, height: 120)
+        GeometryReader { geo in
+            let scale = min(1, (geo.size.width - 32) / size.width, maxHeight / size.height)
+            ZStack {
+                Checkerboard().opacity(0.35)
+                ThemePreview(theme: theme, previewState: previewState)
+                    .frame(width: size.width, height: size.height)
+                    .shadow(color: .black.opacity((theme?.manifest.shadow ?? true) ? 0.35 : 0), radius: 10, y: 4)
+                    .scaleEffect(max(scale, 0.05))
+                    .frame(width: size.width * max(scale, 0.05), height: size.height * max(scale, 0.05))
+                if scale < 1 {
+                    Text("Shown at \(Int(scale * 100))%")
+                        .font(.caption).padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(.regularMaterial, in: Capsule())
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(6)
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: max(size.height + 48, 160))
+        .frame(height: min(size.height, maxHeight) + 40)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(.quaternary))
+    }
+}
+
+struct PreviewStatePicker: View {
+    @Binding var selection: PreviewState
+    var body: some View {
+        Picker("Preview", selection: $selection) {
+            ForEach(PreviewState.allCases, id: \.self) { Text($0.label).tag($0) }
+        }
+        .pickerStyle(.segmented).labelsHidden()
+        .help("See how the theme looks in each state. This doesn't change your panel.")
     }
 }
 

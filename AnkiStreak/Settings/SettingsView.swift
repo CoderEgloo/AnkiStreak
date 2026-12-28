@@ -4,78 +4,93 @@ import AnkiStreakCore
 struct SettingsView: View {
     @EnvironmentObject var state: AppState
     let agent: StreakAgent
-    @State private var tab: Tab = .themes
-
-    enum Tab: String, CaseIterable { case data = "Data", streak = "Streak", panel = "Panel", themes = "Themes", code = "Code" }
 
     var body: some View {
-        TabView(selection: $tab) {
-            DataSection(agent: agent).tabItem { Label("Data", systemImage: "cylinder") }.tag(Tab.data)
-            StreakRuleSection().tabItem { Label("Streak", systemImage: "flame") }.tag(Tab.streak)
-            PanelSection().tabItem { Label("Panel", systemImage: "macwindow") }.tag(Tab.panel)
-            ThemesSection().tabItem { Label("Themes", systemImage: "paintpalette") }.tag(Tab.themes)
-            ThemeCodeEditor().tabItem { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }.tag(Tab.code)
+        TabView(selection: $state.settingsTab) {
+            ThemesSection().tabItem { Label("Themes", systemImage: "paintpalette") }.tag(SettingsTab.themes)
+            StreakSection(agent: agent).tabItem { Label("Streak", systemImage: "flame") }.tag(SettingsTab.streak)
+            PanelSection().tabItem { Label("Panel", systemImage: "macwindow") }.tag(SettingsTab.panel)
         }
-        .frame(minWidth: 640, minHeight: 480)
-        .onReceive(NotificationCenter.default.publisher(for: .ankiStreakOpenCodeTab)) { _ in tab = .code }
+        .frame(minWidth: 800, minHeight: 580)
     }
 }
 
-// MARK: - Data
+// MARK: - Streak
 
-struct DataSection: View {
+struct StreakSection: View {
     @EnvironmentObject var state: AppState
     let agent: StreakAgent
 
     var body: some View {
+        let s = state.snapshot
         Form {
             Section("Anki collection") {
                 HStack {
-                    TextField("collection.anki2 path", text: $state.settings.streak.collectionPath)
-                        .textFieldStyle(.roundedBorder)
+                    TextField("File", text: $state.settings.streak.collectionPath)
                     Button("Choose…", action: choose)
                 }
-                LabeledContent("Status") {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        if agent.isAnkiRunning || state.snapshot.ankiRunning {
-                            Label("Anki is running — will refresh when it quits", systemImage: "lock.fill").foregroundStyle(.orange)
-                        } else if let err = state.lastReadError {
-                            Label(err, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
-                        } else if state.snapshot.dbReadable {
-                            Label("Read OK", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                        } else {
-                            Label("Not read yet", systemImage: "circle.dashed").foregroundStyle(.secondary)
-                        }
-                        Text("Last computed \(state.snapshot.computedAt.formatted(date: .abbreviated, time: .shortened))")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
+                LabeledContent {
+                    Button("Refresh Now") { agent.refresh(reason: "manual") }.disabled(s.ankiRunning)
+                } label: {
+                    status
+                    Text("Last read \(s.computedAt.formatted(date: .abbreviated, time: .shortened))")
                 }
-                Button("Refresh Now") { agent.refresh(reason: "manual") }
-            }
-            Section("Current numbers") {
-                LabeledContent("Streak", value: "\(state.snapshot.streak) days")
-                LabeledContent("Status", value: statusText)
-                LabeledContent("Longest streak", value: "\(state.snapshot.longestStreak) days")
-                LabeledContent("Reviews today", value: "\(state.snapshot.todayReviews)")
-                LabeledContent("Total reviews", value: "\(state.snapshot.totalReviews)")
-                LabeledContent("Last studied", value: state.snapshot.lastStudied ?? "—")
-                LabeledContent("Anki day rollover", value: "\(state.snapshot.rollover):00")
-            }
-            Section {
-                Text("Anki locks its collection while open, so numbers update after you quit Anki (or on the next rollover). Nothing is ever written to the collection.")
+                Text("Anki locks its collection while it's open, so your numbers update after you quit Anki. AnkiStreak never changes the collection.")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("What counts as a study day") {
+                Stepper(value: $state.settings.streak.minReviews, in: 1...1000) {
+                    LabeledContent("Minimum reviews per day", value: "\(state.settings.streak.minReviews)")
+                }
+                Text("Days start at \(rolloverTime), the time set in Anki. Yesterday keeps your streak alive until then. Manual reschedules and resets don't count as reviews.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Your numbers") {
+                LabeledContent("Streak", value: days(s.streak))
+                LabeledContent("Today", value: statusText)
+                LabeledContent("Longest streak", value: days(s.longestStreak))
+                LabeledContent("Reviews today", value: s.todayReviews.formatted())
+                LabeledContent("Total reviews", value: s.totalReviews.formatted())
+                LabeledContent("Last studied", value: lastStudied)
             }
         }
         .formStyle(.grouped)
     }
 
-    var statusText: String {
-        switch state.snapshot.status {
-        case .safe: return "Safe — studied today"
-        case .atRisk: return "At risk — study before rollover"
-        case .broken: return "Broken"
+    @ViewBuilder var status: some View {
+        if let err = state.lastReadError {
+            Label(err, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+        } else if state.snapshot.ankiRunning {
+            Label("Anki is open. Quit it to update.", systemImage: "lock.fill").foregroundStyle(.orange)
+        } else if state.snapshot.dbReadable {
+            Label("Up to date", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+        } else {
+            Label("Not read yet", systemImage: "circle.dashed").foregroundStyle(.secondary)
         }
     }
+
+    var statusText: String {
+        switch state.snapshot.status {
+        case .safe: return "Studied, streak is safe"
+        case .atRisk: return "At risk, study before \(rolloverTime)"
+        case .broken: return "No active streak"
+        }
+    }
+
+    var rolloverTime: String {
+        let date = Calendar.current.date(bySettingHour: state.snapshot.rollover, minute: 0, second: 0, of: Date()) ?? Date()
+        return date.formatted(date: .omitted, time: .shortened)
+    }
+
+    var lastStudied: String {
+        guard let day = state.snapshot.lastStudied else { return "Never" }
+        let parser = DateFormatter()
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.dateFormat = "yyyy-MM-dd"
+        return parser.date(from: day)?.formatted(date: .abbreviated, time: .omitted) ?? day
+    }
+
+    func days(_ n: Int) -> String { n == 1 ? "1 day" : "\(n.formatted()) days" }
 
     func choose() {
         let p = NSOpenPanel()
@@ -88,29 +103,6 @@ struct DataSection: View {
         if p.runModal() == .OK, let url = p.url {
             state.settings.streak.collectionPath = url.path
         }
-    }
-}
-
-// MARK: - Streak rule
-
-struct StreakRuleSection: View {
-    @EnvironmentObject var state: AppState
-
-    var body: some View {
-        Form {
-            Section("What counts as a study day") {
-                Stepper(value: $state.settings.streak.minReviews, in: 1...1000) {
-                    LabeledContent("Minimum reviews per day", value: "\(state.settings.streak.minReviews)")
-                }
-                Text("A day counts toward the streak when you reviewed at least this many cards in that Anki day. Manual reschedules and resets are ignored.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Section("Rule") {
-                Text("The streak is the run of consecutive qualifying days ending today. If you haven't studied yet today, yesterday still keeps it alive (\"at risk\") until the next rollover at \(state.snapshot.rollover):00. Days follow Anki's rollover setting, which is read from your collection.")
-                    .font(.callout)
-            }
-        }
-        .formStyle(.grouped)
     }
 }
 
@@ -138,7 +130,7 @@ struct PanelSection: View {
                     HStack { TextField("", value: $state.settings.panel.offsetY, format: .number).frame(width: 70); Text("pt") }
                 }
                 Toggle("Lock position", isOn: $state.settings.panel.locked)
-                Text("When unlocked, drag the panel with the mouse; the offsets above update automatically.")
+                Text("When unlocked, drag the panel to move it. The offsets above update to match.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Appearance") {
@@ -165,7 +157,7 @@ struct PanelSection: View {
             }
             Section("Startup") {
                 Toggle("Launch at login", isOn: $state.launchAtLogin)
-                Text("AnkiStreak has no Dock icon. Right-click the panel for Refresh, Lock and Quit.")
+                Text("AnkiStreak has no Dock icon. Right-click the panel to switch themes, refresh, unlock or quit.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

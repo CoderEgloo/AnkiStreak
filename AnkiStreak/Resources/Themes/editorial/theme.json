@@ -3,7 +3,7 @@
   "name": "Editorial",
   "author": "AnkiStreak",
   "version": 1,
-  "size": { "width": 300, "height": 170 },
+  "size": { "width": 320, "height": 184 },
   "shadow": true,
   "knobs": [
     { "key": "masthead", "type": "text", "label": "Masthead", "default": "The Daily Streak" },

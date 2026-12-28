@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import CoreServices
+import CryptoKit
 import ImageIO
 import UniformTypeIdentifiers
 import AnkiStreakCore
@@ -22,8 +23,10 @@ struct Theme: Identifiable, Equatable {
 @MainActor
 final class ThemeStore: ObservableObject {
     @Published private(set) var themes: [Theme] = []
-    /// id → decode error, for themes whose theme.json is broken (shown in the Code editor).
+    /// id → decode error, for themes whose theme.json is broken (shown under the theme list).
     @Published private(set) var brokenThemes: [String: String] = [:]
+    /// Built-in themes whose files differ from the ones in the app.
+    @Published private(set) var editedBuiltIns: Set<String> = []
     /// Bumped whenever a file inside the themes root changes; observers reload their web views.
     @Published private(set) var changeCounter: Int = 0
 
@@ -75,6 +78,11 @@ final class ThemeStore: ObservableObject {
             return a.manifest.name.localizedCaseInsensitiveCompare(b.manifest.name) == .orderedAscending
         }
         brokenThemes = broken
+        editedBuiltIns = Set(Self.builtInIDs.filter { id in
+            let folder = AppPaths.themesRoot.appendingPathComponent(id)
+            guard fm.fileExists(atPath: folder.path), let bundled = bundledThemesRoot else { return false }
+            return Self.fingerprint(folder) != Self.fingerprint(bundled.appendingPathComponent(id))
+        })
     }
 
     static func describe(_ error: Error) -> String {
@@ -92,8 +100,8 @@ final class ThemeStore: ObservableObject {
         return error.localizedDescription
     }
 
-    /// Copies bundled themes that aren't present yet, plus the theme SDK (always refreshed).
-    func installBuiltInsIfNeeded(force: Bool = false) {
+    /// Copies bundled themes that aren't present yet, updates the ones nobody has edited, and refreshes the theme SDK.
+    func installBuiltInsIfNeeded() {
         let fm = FileManager.default
         try? AppPaths.ensureDirectories()
         if let sdk = bundledSDKRoot {
@@ -106,18 +114,67 @@ final class ThemeStore: ObservableObject {
         let starterDst = AppPaths.themesRoot.appendingPathComponent("_starter", isDirectory: true)
         try? fm.removeItem(at: starterDst)
         try? fm.copyItem(at: src.appendingPathComponent("_starter", isDirectory: true), to: starterDst)
+        var installed = (try? JSONDecoder().decode([String: String].self, from: Data(contentsOf: Self.installedRecord))) ?? [:]
         for id in Self.builtInIDs {
             let from = src.appendingPathComponent(id, isDirectory: true)
             let to = AppPaths.themesRoot.appendingPathComponent(id, isDirectory: true)
-            guard fm.fileExists(atPath: from.path) else { continue }
+            guard let latest = Self.fingerprint(from) else { continue }
             if fm.fileExists(atPath: to.path) {
-                if !force { continue }
-                try? fm.removeItem(at: to)
+                let current = Self.fingerprint(to)
+                // Only replace a folder that is exactly what some version of the app put there.
+                guard current != latest, let current,
+                      current == installed[id] || current == Self.firstReleaseFingerprints[id] else {
+                    if current == latest { installed[id] = latest }
+                    continue
+                }
+                do { try fm.removeItem(at: to) } catch { NSLog("AnkiStreak: update theme \(id) failed: \(error)"); continue }
             }
-            do { try fm.copyItem(at: from, to: to) } catch { NSLog("AnkiStreak: copy theme \(id) failed: \(error)") }
+            do { try fm.copyItem(at: from, to: to); installed[id] = latest } catch { NSLog("AnkiStreak: copy theme \(id) failed: \(error)") }
         }
+        try? JSONEncoder().encode(installed).write(to: Self.installedRecord, options: .atomic)
         reload()
     }
+
+    /// Puts built-in themes back to the versions in the app. Edited folders go to the Trash, not away for good.
+    func restoreBuiltIns(_ ids: some Sequence<String>) throws {
+        for id in ids {
+            let folder = AppPaths.themesRoot.appendingPathComponent(id, isDirectory: true)
+            if FileManager.default.fileExists(atPath: folder.path) {
+                try FileManager.default.trashItem(at: folder, resultingItemURL: nil)
+            }
+        }
+        installBuiltInsIfNeeded()
+        changeCounter += 1
+    }
+
+    private static var installedRecord: URL { AppPaths.themesRoot.appendingPathComponent(".installed.json") }
+
+    /// Hash of a theme's files, or nil if one is missing. Any extra file counts as an edit.
+    private static func fingerprint(_ dir: URL) -> String? {
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return nil }
+        var hash = SHA256()
+        for name in names.filter({ !$0.hasPrefix(".") }).sorted() {
+            guard let data = try? Data(contentsOf: dir.appendingPathComponent(name)) else { return nil }
+            hash.update(data: Data(name.utf8) + [0] + data + [0])
+        }
+        return hash.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Version 0.1.0 didn't record what it installed, so its fingerprints are listed here.
+    private static let firstReleaseFingerprints = [
+        "ascii-art": "f17cb01e3475035df88a16c247cc6f2c877fbdba6e1e79b9273bd838da5b426f",
+        "calendar": "76e1a373853a8e69b9b9979fffaacf82858f5ad0df8c936dee56dec237e57792",
+        "chain": "20ce2e3dcb163ad958e7936f9c0fe2a40dc7ad73f59560c9d551c3abfabade53",
+        "e-ink": "325c91c59f93f67534544ae3e7452af7f3b4eed2797bf3990df3ee9611c78235",
+        "editorial": "eeb53cee703766ab916981b1b8007240547846a70da64efb11e9ed3682528cf6",
+        "emoji-diagonal": "9e987d86a7f5974629b86b9c987f230f62834d0b26165edbb6bc446c1fd83d43",
+        "heatmap": "ba7d4b57fd42289ae07fba7b239faac4ced3f19f5a117277e8189d3091d292d0",
+        "matrix": "b59c4dd6d86ebf39f7fc09bfdfdbd3b48042c67f2cb2cac346c994bc56368845",
+        "minimal": "7d80da479bba9df9ff61e65a1e16ee232ad471df14ad1e1a5c6cda13229af3a3",
+        "nixie": "e78c987d78223afa5b8f6b73f49ff811ae9aeb9410a9e9b89870250b2ede16c7",
+        "ocean": "17dcc3123f202a7fa473dac9712b49be56bf7093701e79d69fb62380356b8404",
+        "synthwave": "8bad1b85e8c954d2cace2d2367a1ff6b149c36e9309e509f79a700e983c546d7",
+    ]
 
     // MARK: Editing
 
@@ -182,7 +239,8 @@ final class ThemeStore: ObservableObject {
     func writeFile(_ name: String, contents: String, of theme: Theme) throws {
         if name == "theme.json" {
             // Validate before writing so a typo can't hide the theme.
-            _ = try JSONDecoder().decode(ThemeManifest.self, from: Data(contents.utf8))
+            let m = try JSONDecoder().decode(ThemeManifest.self, from: Data(contents.utf8))
+            guard m.id == theme.id else { throw ThemeManifestError.changedID(theme.id) }
         }
         try contents.write(to: theme.directory.appendingPathComponent(name), atomically: true, encoding: .utf8)
         reload()
@@ -222,8 +280,8 @@ final class ThemeStore: ObservableObject {
         return files.filter { !$0.hasPrefix(".") }.sorted()
     }
 
-    func deleteUpload(_ name: String) {
-        try? FileManager.default.removeItem(at: AppPaths.uploads.appendingPathComponent(name))
+    func trashUpload(_ name: String) throws {
+        try FileManager.default.trashItem(at: Self.uploadURL(name), resultingItemURL: nil)
         objectWillChange.send()
     }
 

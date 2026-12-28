@@ -21,13 +21,13 @@ final class StreakAgent {
         let nc = NSWorkspace.shared.notificationCenter
         nc.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] n in
             guard let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                  app.bundleIdentifier == AnkiReader.ankiBundleID else { return }
+                  AnkiReader.ankiBundleIDs.contains(app.bundleIdentifier ?? "") else { return }
             // Anki checkpoints and releases its lock on quit; give it a moment.
             Task { @MainActor in self?.refresh(reason: "anki quit", delay: 1.5) }
         }
         nc.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [weak self] n in
             guard let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                  app.bundleIdentifier == AnkiReader.ankiBundleID else { return }
+                  AnkiReader.ankiBundleIDs.contains(app.bundleIdentifier ?? "") else { return }
             Task { @MainActor in self?.markAnkiRunning(true) }
         }
         nc.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -55,7 +55,7 @@ final class StreakAgent {
     }
 
     var isAnkiRunning: Bool {
-        !NSRunningApplication.runningApplications(withBundleIdentifier: AnkiReader.ankiBundleID).isEmpty
+        AnkiReader.ankiBundleIDs.contains { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
     }
 
     private func markAnkiRunning(_ running: Bool) {
@@ -76,6 +76,11 @@ final class StreakAgent {
         if isAnkiRunning {
             NSLog("AnkiStreak: skip read (%@) — Anki is running", reason)
             markAnkiRunning(true)
+            // Can't read now, but don't keep reporting a missing file once the path has been fixed.
+            if state.lastReadError != nil, FileManager.default.fileExists(atPath: state.settings.streak.collectionPath) {
+                state.lastReadError = nil
+                state.snapshot.error = nil
+            }
             return
         }
         if reading { pending = true; return }
@@ -101,6 +106,7 @@ final class StreakAgent {
                     NSLog("AnkiStreak: refreshed (%@) streak=%d today=%d", reason, snap.streak, snap.todayReviews)
                 case .failure(let error):
                     self.state.lastReadError = error.localizedDescription
+                    self.state.snapshot.ankiRunning = false
                     self.state.snapshot.dbReadable = false
                     self.state.snapshot.error = error.localizedDescription
                     NSLog("AnkiStreak: read failed (%@): %@", reason, error.localizedDescription)

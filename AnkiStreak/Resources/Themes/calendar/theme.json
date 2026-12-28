@@ -3,7 +3,7 @@
   "name": "Calendar",
   "author": "AnkiStreak",
   "version": 1,
-  "size": { "width": 240, "height": 230 },
+  "size": { "width": 260, "height": 256 },
   "shadow": true,
   "knobs": [
     { "key": "accent", "type": "color", "label": "Accent", "default": "#ff453a" },
