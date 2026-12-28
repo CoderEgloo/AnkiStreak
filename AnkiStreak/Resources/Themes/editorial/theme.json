@@ -1,0 +1,18 @@
+{
+  "id": "editorial",
+  "name": "Editorial",
+  "author": "AnkiStreak",
+  "version": 1,
+  "size": { "width": 300, "height": 170 },
+  "shadow": true,
+  "knobs": [
+    { "key": "masthead", "type": "text", "label": "Masthead", "default": "The Daily Streak" },
+    { "key": "subhead", "type": "text", "label": "Subhead", "default": "Consecutive days of study, without exception" },
+    { "key": "unit", "type": "text", "label": "Unit", "default": "DAYS" },
+    { "key": "paper", "type": "color", "label": "Paper", "default": "#f3eee2" },
+    { "key": "ink", "type": "color", "label": "Ink", "default": "#1a1713" },
+    { "key": "showRules", "type": "bool", "label": "Show rules", "default": true },
+    { "key": "bgImage", "type": "image", "label": "Background image" },
+    { "key": "bgOverlay", "type": "number", "label": "Image fade", "default": 0.75, "min": 0, "max": 1, "step": 0.05 }
+  ]
+}

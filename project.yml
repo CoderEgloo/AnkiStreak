@@ -1,0 +1,62 @@
+name: AnkiStreak
+options:
+  bundleIdPrefix: com.egloo
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+packages:
+  AnkiStreakCore:
+    path: Packages/AnkiStreakCore
+targets:
+  AnkiStreak:
+    type: application
+    platform: macOS
+    sources:
+      - path: AnkiStreak
+        excludes:
+          - "Resources/**"
+          - "Info.plist"
+      - path: AnkiStreak/Resources/Themes
+        type: folder
+      - path: AnkiStreak/Resources/theme-sdk
+        type: folder
+    dependencies:
+      - package: AnkiStreakCore
+    info:
+      path: AnkiStreak/Info.plist
+      properties:
+        CFBundleName: AnkiStreak
+        CFBundleDisplayName: AnkiStreak
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        LSMinimumSystemVersion: "14.0"
+        LSUIElement: true
+        NSHumanReadableCopyright: ""
+        CFBundleURLTypes:
+          - CFBundleURLName: com.egloo.ankistreak
+            CFBundleURLSchemes: [ankistreak]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.egloo.ankistreak
+        PRODUCT_NAME: AnkiStreak
+        SWIFT_VERSION: "5.9"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        ENABLE_HARDENED_RUNTIME: false
+        ENABLE_APP_SANDBOX: false
+        GENERATE_INFOPLIST_FILE: false
+        COMBINE_HIDPI_IMAGES: true
+        SWIFT_STRICT_CONCURRENCY: minimal
+schemes:
+  AnkiStreak:
+    build:
+      targets:
+        AnkiStreak: all
+    run:
+      config: Debug
+    archive:
+      config: Release

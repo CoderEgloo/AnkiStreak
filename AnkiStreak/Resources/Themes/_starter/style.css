@@ -1,0 +1,19 @@
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
+  font-family: -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+
+.root { position: relative; box-sizing: border-box; height: 100%; padding: 16px; border-radius: 16px; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--bg, #1c1c1e); color: #fff; }
+
+/* Standard background-image knobs (set by StreakUtil.applyBackground). */
+.root.has-bg-image::before { content: ""; position: absolute; inset: 0; background: var(--bg-image) center/cover no-repeat; z-index: 0; }
+.root.has-bg-image::after  { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,var(--bg-overlay, .4)); z-index: 0; }
+.root > * { position: relative; z-index: 1; }
+
+.num { font-size: 52px; font-weight: 700; line-height: 1; color: var(--accent, #ff9f0a); }
+.cap { font-size: 14px; font-weight: 600; margin-top: 4px; }
+.detail { font-size: 11px; opacity: .7; margin-top: 2px; }
+
+/* status is one of: safe | atRisk | broken */
+.root.atRisk .num { color: #ff453a; }
+.root.broken .num { opacity: .5; }

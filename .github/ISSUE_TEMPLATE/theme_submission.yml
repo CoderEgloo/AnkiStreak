@@ -1,0 +1,26 @@
+name: Theme submission
+description: Propose a theme for the built-in set
+labels: [theme]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Theme name
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: "Drag in a PNG — `swift Tools/theme-shots.swift docs/images --theme <id>` renders one at the right size."
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: Renders correctly for all three statuses (safe / atRisk / broken)
+        - label: Honours `window.streak.panel.animated === false` (Settings → Panel → Animate themes)
+        - label: No network requests, no bundled dependencies beyond `../_sdk/`
+        - label: I wrote it, or it is MIT-compatible and attributed

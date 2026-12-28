@@ -1,0 +1,19 @@
+{
+  "id": "heatmap",
+  "name": "Heatmap",
+  "author": "AnkiStreak",
+  "version": 1,
+  "size": { "width": 320, "height": 140 },
+  "shadow": true,
+  "knobs": [
+    { "key": "color", "type": "color", "label": "Heat color", "default": "#3fb950" },
+    { "key": "bgColor", "type": "color", "label": "Background", "default": "#0d1117" },
+    { "key": "textColor", "type": "color", "label": "Text", "default": "#e6edf3" },
+    { "key": "weeks", "type": "number", "label": "Weeks shown", "default": 13, "min": 4, "max": 13, "step": 1 },
+    { "key": "weekStart", "type": "select", "label": "Week starts on", "default": "Monday", "options": ["Monday", "Sunday"] },
+    { "key": "cellRadius", "type": "number", "label": "Cell radius", "default": 2, "min": 0, "max": 6, "step": 1 },
+    { "key": "caption", "type": "text", "label": "Caption", "default": "day streak" },
+    { "key": "bgImage", "type": "image", "label": "Background image" },
+    { "key": "bgOverlay", "type": "number", "label": "Image darken", "default": 0.6, "min": 0, "max": 1, "step": 0.05 }
+  ]
+}

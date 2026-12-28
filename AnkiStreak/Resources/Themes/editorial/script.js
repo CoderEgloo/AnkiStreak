@@ -1,0 +1,20 @@
+StreakUtil.on(function (s) {
+  var c = s.config || {};
+  var root = document.getElementById('root');
+  root.style.setProperty('--paper', c.paper || '#f3eee2');
+  root.style.setProperty('--ink', c.ink || '#1a1713');
+  root.className = 'root ' + s.status + (c.showRules === false ? '' : ' rules');
+  StreakUtil.applyBackground(root, c);
+  document.getElementById('masthead').textContent = c.masthead || 'The Daily Streak';
+  document.getElementById('subhead').textContent = c.subhead || 'Consecutive days of study, without exception';
+  document.getElementById('unit').textContent = c.unit || 'DAYS';
+  document.getElementById('num').textContent = s.streak;
+  var d = s.todayDate ? new Date(s.todayDate + 'T12:00:00') : new Date();
+  document.getElementById('date').textContent = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  document.getElementById('vol').textContent = 'No. ' + (s.totalReviews || 0).toLocaleString();
+  var line = StreakUtil.statusLine(s);
+  if (s.status === 'safe') line = 'Correspondents report ' + s.todayReviews + ' cards reviewed today; the record stands at ' + s.longestStreak + ' days.';
+  else if (s.status === 'atRisk') line = 'The streak hangs in the balance. Study before ' + s.rollover + ':00 to preserve it.';
+  else if (s.status === 'broken') line = 'A new chapter begins. The previous record: ' + s.longestStreak + ' days.';
+  document.getElementById('detail').textContent = line;
+});

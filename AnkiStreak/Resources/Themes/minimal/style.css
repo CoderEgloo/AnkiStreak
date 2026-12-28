@@ -1,0 +1,14 @@
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
+  font-family: -apple-system, "SF Pro Display", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.card { position: relative; box-sizing: border-box; height: 100%; padding: 14px 18px; display: flex; align-items: center;
+  color: var(--text, #fff); background: var(--bg, transparent); border-radius: var(--radius, 16px); overflow: hidden; }
+.card.has-bg-image::before { content: ""; position: absolute; inset: 0; background: var(--bg-image) center/cover no-repeat; z-index: 0; }
+.card.has-bg-image::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,var(--bg-overlay, .4)); z-index: 0; }
+.row { position: relative; z-index: 1; display: flex; align-items: baseline; gap: 12px; }
+.num { font-size: 56px; font-weight: 700; letter-spacing: -2px; line-height: 1; font-variant-numeric: tabular-nums;
+  color: var(--accent, #ff9f0a); text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.col { display: flex; flex-direction: column; gap: 3px; }
+.cap { font-size: 15px; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.detail { font-size: 11px; opacity: .75; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.card.atRisk .num { color: #ff453a; }
+.card.broken .num { opacity: .5; }

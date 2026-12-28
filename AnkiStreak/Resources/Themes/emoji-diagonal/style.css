@@ -1,0 +1,17 @@
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
+  font-family: -apple-system, "SF Pro Rounded", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.root { position: relative; height: 100%; overflow: hidden; border-radius: 18px; background: var(--bg, #1c1c1e); color: var(--text, #fff); }
+.root.has-bg-image::before { content: ""; position: absolute; inset: 0; background: var(--bg-image) center/cover no-repeat; }
+.root.has-bg-image::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,var(--bg-overlay, .4)); }
+.pattern { position: absolute; left: -60%; top: -60%; width: 220%; height: 220%; z-index: 1;
+  transform: rotate(var(--tilt, -18deg)); opacity: var(--pat-opacity, .35); display: flex; flex-direction: column; gap: 6px;
+  font-size: var(--emoji-size, 22px); line-height: 1; pointer-events: none; }
+.pattern .row { white-space: nowrap; display: flex; gap: 10px; }
+.pattern .row:nth-child(even) { margin-left: calc(var(--emoji-size, 22px) * 0.9); }
+.root.drift .pattern { animation: drift 40s linear infinite; }
+@keyframes drift { from { transform: rotate(var(--tilt, -18deg)) translateX(0); } to { transform: rotate(var(--tilt, -18deg)) translateX(calc(var(--emoji-size, 22px) * -1.4)); } }
+.content { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.num { font-size: 58px; font-weight: 800; line-height: 1; text-shadow: 0 2px 10px rgba(0,0,0,.45); }
+.cap { font-size: 14px; font-weight: 600; opacity: .9; text-shadow: 0 1px 4px rgba(0,0,0,.45); }
+.detail { font-size: 11px; opacity: .7; margin-top: 3px; text-shadow: 0 1px 4px rgba(0,0,0,.45); }
+.root.atRisk .num { color: #ffd60a; } .root.broken .num { opacity: .55; }

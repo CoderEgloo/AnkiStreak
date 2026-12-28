@@ -1,0 +1,18 @@
+{
+  "id": "minimal",
+  "name": "Minimal",
+  "author": "AnkiStreak",
+  "version": 1,
+  "size": { "width": 220, "height": 100 },
+  "shadow": false,
+  "knobs": [
+    { "key": "textColor", "type": "color", "label": "Text color", "default": "#ffffff" },
+    { "key": "accent", "type": "color", "label": "Accent", "default": "#ff9f0a" },
+    { "key": "caption", "type": "text", "label": "Caption", "default": "day streak" },
+    { "key": "bgColor", "type": "color", "label": "Background", "default": "#00000000" },
+    { "key": "radius", "type": "number", "label": "Corner radius", "default": 16, "min": 0, "max": 40, "step": 1 },
+    { "key": "showDetail", "type": "bool", "label": "Show detail line", "default": true },
+    { "key": "bgImage", "type": "image", "label": "Background image" },
+    { "key": "bgOverlay", "type": "number", "label": "Image darken", "default": 0.4, "min": 0, "max": 1, "step": 0.05 }
+  ]
+}

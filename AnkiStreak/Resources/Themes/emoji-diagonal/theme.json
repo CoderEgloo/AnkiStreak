@@ -1,0 +1,20 @@
+{
+  "id": "emoji-diagonal",
+  "name": "Emoji Diagonal",
+  "author": "AnkiStreak",
+  "version": 1,
+  "size": { "width": 260, "height": 130 },
+  "shadow": true,
+  "knobs": [
+    { "key": "emojis", "type": "emojiList", "label": "Emojis", "default": ["🔥", "📚", "🧠", "✨"] },
+    { "key": "tilt", "type": "number", "label": "Tilt", "default": -18, "min": -45, "max": 45, "step": 1 },
+    { "key": "emojiSize", "type": "number", "label": "Emoji size", "default": 22, "min": 10, "max": 48, "step": 1 },
+    { "key": "patternOpacity", "type": "number", "label": "Pattern opacity", "default": 0.35, "min": 0.05, "max": 1, "step": 0.05 },
+    { "key": "drift", "type": "bool", "label": "Slow drift", "default": true },
+    { "key": "bgColor", "type": "color", "label": "Background", "default": "#1c1c1e" },
+    { "key": "textColor", "type": "color", "label": "Text color", "default": "#ffffff" },
+    { "key": "caption", "type": "text", "label": "Caption", "default": "day streak" },
+    { "key": "bgImage", "type": "image", "label": "Background image" },
+    { "key": "bgOverlay", "type": "number", "label": "Image darken", "default": 0.4, "min": 0, "max": 1, "step": 0.05 }
+  ]
+}

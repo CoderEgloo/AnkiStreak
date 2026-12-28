@@ -1,0 +1,18 @@
+{
+  "id": "ocean",
+  "name": "Ocean",
+  "author": "AnkiStreak",
+  "version": 1,
+  "size": { "width": 280, "height": 150 },
+  "shadow": true,
+  "knobs": [
+    { "key": "skyColor", "type": "color", "label": "Sky", "default": "#0b2a4a" },
+    { "key": "seaColor", "type": "color", "label": "Sea", "default": "#1fb6a6" },
+    { "key": "waveSpeed", "type": "number", "label": "Wave speed", "default": 1, "min": 0.2, "max": 3, "step": 0.1 },
+    { "key": "waveHeight", "type": "number", "label": "Wave height", "default": 1, "min": 0.4, "max": 2, "step": 0.1 },
+    { "key": "showEmoji", "type": "bool", "label": "Show 🌊", "default": true },
+    { "key": "caption", "type": "text", "label": "Caption", "default": "day streak" },
+    { "key": "bgImage", "type": "image", "label": "Background image" },
+    { "key": "bgOverlay", "type": "number", "label": "Image darken", "default": 0.35, "min": 0, "max": 1, "step": 0.05 }
+  ]
+}
